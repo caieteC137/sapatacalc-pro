@@ -1,0 +1,5 @@
+{
+  "name": "SapataCalc Pro",
+  "description": "A web application for structural footing calculations. Users can register, log in, perform new calculations, and view their calculation history. Built with React and Supabase.",
+  "requestFramePermissions": []
+}
