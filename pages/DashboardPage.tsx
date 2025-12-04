@@ -6,11 +6,13 @@ import { supabase } from '../services/supabaseClient';
 import Button from '../components/Button';
 import Card, { CardContent, CardHeader } from '../components/Card';
 import Spinner from '../components/Spinner';
+import { Plus, History, ChevronRight, FileText, Calendar } from 'lucide-react';
 
 type CalculationRecord = {
     id: number;
     name: string;
     created_at: string;
+    results_data: any;
 }
 
 const DashboardPage: React.FC = () => {
@@ -22,23 +24,19 @@ const DashboardPage: React.FC = () => {
 
     const fetchCalculations = useCallback(async () => {
         if (!user) return;
-        
         try {
             setLoading(true);
             setError(null);
             const { data, error } = await supabase
                 .from('calculations')
-                .select('id, name, created_at')
+                .select('id, name, created_at, results_data')
                 .eq('user_id', user.id)
                 .order('created_at', { ascending: false });
 
-            if (error) {
-                throw error;
-            }
-
+            if (error) throw error;
             setCalculations(data || []);
         } catch (err: any) {
-            setError('Failed to fetch calculations. Please try again.');
+            setError('Não foi possível carregar o histórico.');
             console.error(err.message);
         } finally {
             setLoading(false);
@@ -50,66 +48,86 @@ const DashboardPage: React.FC = () => {
     }, [fetchCalculations]);
 
     return (
-        <div className="space-y-8">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-8 fade-in">
+            {/* Header Section */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-200 pb-6">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-800">Dashboard</h1>
-                    <p className="mt-1 text-slate-600">Welcome back, {user?.email}!</p>
+                    <h1 className="text-2xl font-bold text-text-main tracking-tight">Painel de Controle</h1>
+                    <p className="mt-1 text-text-muted text-sm">Gerencie seus projetos e cálculos estruturais.</p>
                 </div>
-                <Button onClick={() => navigate('/new-calculation')} size="lg">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Novo cálculo de sapata
+                <Button onClick={() => navigate('/new-calculation')} size="lg" className="shadow-md">
+                    <Plus size={20} className="mr-2" />
+                    Novo Cálculo
                 </Button>
             </div>
 
-            <Card>
-                <CardHeader>
-                    <h2 className="text-xl font-semibold text-slate-900">Histórico de Cálculos</h2>
-                </CardHeader>
-                <CardContent>
-                    {loading && <div className="flex justify-center p-8"><Spinner /></div>}
-                    {error && <p className="text-center text-red-600 bg-red-100 p-4 rounded-md">{error}</p>}
-                    {!loading && !error && calculations.length === 0 && (
-                        <div className="text-center py-12">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            <h3 className="mt-2 text-sm font-medium text-slate-900">Nenhum cálculo encontrado</h3>
-                            <p className="mt-1 text-sm text-slate-500">Comece criando um novo cálculo.</p>
-                        </div>
-                    )}
-                    {!loading && !error && calculations.length > 0 && (
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-slate-200">
-                                <thead className="bg-slate-50">
-                                    <tr>
-                                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Nome do Cálculo</th>
-                                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Data</th>
-                                        <th scope="col" className="relative px-6 py-3">
-                                            <span className="sr-only">View</span>
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white divide-y divide-slate-200">
-                                    {calculations.map((calc) => (
-                                        <tr key={calc.id} className="hover:bg-slate-50">
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{calc.name}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">{new Date(calc.created_at).toLocaleDateString()}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                <button onClick={() => navigate(`/results/${calc.id}`)} className="text-brand-blue-600 hover:text-brand-blue-900">
-                                                    Ver Resultados
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+            {/* Content Section */}
+            <div className="grid grid-cols-1 gap-6">
+                <Card>
+                    <CardHeader className="flex items-center space-x-2 bg-gray-50/50">
+                        <History className="text-primary" size={20} />
+                        <h2 className="text-lg font-semibold text-text-main">Histórico Recente</h2>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        {loading && <div className="flex justify-center p-12"><Spinner /></div>}
+
+                        {error && (
+                            <div className="p-6 text-center">
+                                <p className="text-red-600 bg-red-50 p-3 rounded border border-red-100 inline-block">{error}</p>
+                            </div>
+                        )}
+
+                        {!loading && !error && calculations.length === 0 && (
+                            <div className="text-center py-16 px-4">
+                                <div className="bg-gray-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                                    <FileText className="text-gray-400" size={32} />
+                                </div>
+                                <h3 className="text-base font-medium text-text-main">Nenhum cálculo registrado</h3>
+                                <p className="mt-1 text-sm text-text-muted mb-6">Comece um novo projeto agora mesmo.</p>
+                                <Button variant="secondary" onClick={() => navigate('/new-calculation')}>
+                                    Criar primeiro cálculo
+                                </Button>
+                            </div>
+                        )}
+
+                        {!loading && !error && calculations.length > 0 && (
+                            <div className="divide-y divide-gray-100">
+                                {calculations.map((calc) => (
+                                    <div
+                                        key={calc.id}
+                                        className="group flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:px-6 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                                        onClick={() => navigate(`/results/${calc.id}`)}
+                                    >
+                                        <div className="flex items-start space-x-4 mb-3 sm:mb-0">
+                                            <div className="bg-primary/10 p-2 rounded text-primary mt-1">
+                                                <FileText size={20} />
+                                            </div>
+                                            <div>
+                                                <h3 className="font-semibold text-text-main group-hover:text-primary transition-colors">
+                                                    {calc.name}
+                                                </h3>
+                                                <p className="text-sm text-text-muted flex items-center mt-1">
+                                                    <span className="font-mono bg-gray-100 px-1.5 py-0.5 rounded text-xs mr-2">
+                                                        {calc.results_data?.sideL} x {calc.results_data?.sideB} cm
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center space-x-6 w-full sm:w-auto justify-between sm:justify-end">
+                                            <div className="flex items-center text-xs text-text-muted">
+                                                <Calendar size={14} className="mr-1.5" />
+                                                {new Date(calc.created_at).toLocaleDateString()}
+                                            </div>
+                                            <ChevronRight size={18} className="text-gray-300 group-hover:text-primary" />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 };

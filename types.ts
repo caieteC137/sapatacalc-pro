@@ -60,22 +60,55 @@ export interface Database {
   }
 }
 
-export interface CalculationInput {
-    name: string;
-    axialLoad: number;
-    momentX: number;
-    momentY: number;
-    soilPressure: number;
-    concreteStrength: number;
-    steelStrength: number;
+// The exact JSON structure required by the backend
+export interface CalculationPayload {
+  P_ton: number;
+  cobrimento_e: number;
+  tipo_solo: 'Arenoso' | 'Argiloso';
+  SPT: number;
+  Fck: number;
+  a: number; // Dimensão pilar a
+  b: number; // Dimensão pilar b
+  hb: number; // Altura bloco inferior
+  N_solo: number; // Divisor do solo
+}
+
+// Extended interface for the frontend/DB which includes the project name
+export interface CalculationInput extends CalculationPayload {
+  projectName: string;
 }
 
 export interface CalculationResult {
-    footingBaseX: number;
-    footingBaseY: number;
-    footingHeight: number;
-    steelAreaX: number;
-    steelAreaY: number;
-    maxSoilPressure: number;
-    punchingCheck: 'OK' | 'FAIL';
+  // Dimensions
+  SS_bruto: number; // Calculated side before rounding
+  SS: number; // Final Side (Square)
+  h: number; // Total height
+  d: number; // Effective height
+
+  // Punching
+  Ap: number; // Punching area
+  sigma_max: number;
+  sigma_min: number;
+  punchingStatus: 'OK' | 'CRITICAL';
+
+  // Moments
+  Ma: number;
+  Mb: number;
+
+  // Compressions
+  Ca: number;
+  Cb: number;
+  Clim: number;
+  compressionStatus: 'OK' | 'CRITICAL';
+
+  // Reinforcement
+  AsA: number;
+  AsB: number;
+  Q1: number; // Quantity bars A
+  Q2: number; // Quantity bars B
+  spacingA: number;
+  spacingB: number;
+
+  // Volume
+  vc: number; // m³
 }
